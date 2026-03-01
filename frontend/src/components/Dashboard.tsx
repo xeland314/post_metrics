@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import type { Post, Platform, Metric } from '../types';
 import {
   Card,
@@ -11,8 +11,6 @@ import {
   Table,
   TableBody,
   TableCell,
-  TableHead,
-  TableHeader,
   TableRow,
 } from './ui/table';
 import {
@@ -39,9 +37,25 @@ import {
   ChartContainer,
   ChartTooltip,
   ChartTooltipContent,
+  ChartLegend,
+  ChartLegendContent,
 } from "./ui/chart";
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
-import { PlusCircle, BarChart3, TrendingUp } from 'lucide-react';
+import { 
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "./ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "./ui/command";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, ResponsiveContainer } from 'recharts';
+import { PlusCircle, BarChart3, TrendingUp, Search, Check, ChevronLeft, ChevronRight } from 'lucide-react';
+import { cn } from "@/lib/utils";
 
 const API_BASE = '';
 
@@ -52,6 +66,18 @@ export default function Dashboard() {
   const [metrics, setMetrics] = useState<Metric[]>([]);
   const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
   const [isMetricDialogOpen, setIsMetricDialogOpen] = useState(false);
+
+  // Pagination for posts list
+  const [currentPage, setCurrentPage] = useState(1);
+  const postsPerPage = 8;
+  const totalPages = Math.ceil(posts.length / postsPerPage);
+  const currentPosts = posts.slice((currentPage - 1) * postsPerPage, currentPage * postsPerPage);
+
+  // Filter for chart
+  const [platformFilter, setPlatformFilter] = useState<string>("all");
+
+  // Combobox state for metric form
+  const [isComboboxOpen, setIsComboboxOpen] = useState(false);
 
   // Form states
   const [newPost, setNewPost] = useState({ nombre_publicacion: '', formato: 'video', categoria: '' });
@@ -105,12 +131,41 @@ export default function Dashboard() {
     try {
       const res = await fetch(`${API_BASE}/posts/${postId}/metrics`);
       const data = await res.json();
-      // Reverse to show chronological order in chart
-      setMetrics((data || []).reverse());
+      setMetrics(data || []);
     } catch (err) {
       console.error('Error fetching metrics:', err);
     }
   };
+
+  // Process data for chart
+  const chartData = useMemo(() => {
+    if (!metrics.length) return [];
+
+    // Filter by platform if needed
+    const filtered = platformFilter === "all" 
+      ? metrics 
+      : metrics.filter(m => m.id_plataforma === Number(platformFilter));
+
+    // Group by date (ignoring time)
+    const grouped: Record<string, any> = {};
+    
+    // Process chronologically (original data is desc)
+    const sorted = [...filtered].sort((a, b) => 
+      new Date(a.fecha_captura).getTime() - new Date(b.fecha_captura).getTime()
+    );
+
+    sorted.forEach(m => {
+      const date = new Date(m.fecha_captura).toLocaleDateString();
+      if (!grouped[date]) {
+        grouped[date] = { date, likes: 0, visualizaciones: 0 };
+      }
+      // If same date, aggregate (sum) for the "All" view or take specific for platform
+      grouped[date].likes += m.likes;
+      grouped[date].visualizaciones += m.visualizaciones;
+    });
+
+    return Object.values(grouped);
+  }, [metrics, platformFilter]);
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -132,6 +187,7 @@ export default function Dashboard() {
 
   const handleAddMetric = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!newMetric.id_post || !newMetric.id_plataforma) return;
     try {
       const res = await fetch(`${API_BASE}/metrics`, {
         method: 'POST',
@@ -165,27 +221,21 @@ export default function Dashboard() {
   };
 
   const chartConfig = {
-    likes: {
-      label: "Likes",
-      color: "var(--chart-1)",
-    },
-    visualizaciones: {
-      label: "Vistas",
-      color: "var(--chart-2)",
-    },
-  } satisfies ChartConfig
+    likes: { label: "Likes", color: "var(--chart-1)" },
+    visualizaciones: { label: "Vistas", color: "var(--chart-2)" },
+  } satisfies ChartConfig;
 
   return (
-    <div className="p-6 space-y-6 max-w-7xl mx-auto w-full">
-      <header className="flex justify-between items-center">
+    <div className="p-6 space-y-6 max-w-7xl mx-auto w-full animate-in fade-in duration-500">
+      <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
           <h1 className="text-3xl font-bold tracking-tight">Social Metrics Dashboard</h1>
-          <p className="text-muted-foreground">Analiza el rendimiento de tus publicaciones en tiempo real.</p>
+          <p className="text-muted-foreground">Monitorea tu impacto en redes sociales.</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex gap-2 w-full md:w-auto">
           <Dialog open={isPostDialogOpen} onOpenChange={setIsPostDialogOpen}>
             <DialogTrigger asChild>
-              <Button>
+              <Button className="flex-1 md:flex-none">
                 <PlusCircle className="mr-2 h-4 w-4" /> Nuevo Post
               </Button>
             </DialogTrigger>
@@ -193,19 +243,17 @@ export default function Dashboard() {
               <form onSubmit={handleCreatePost}>
                 <DialogHeader>
                   <DialogTitle>Crear Nueva Publicación</DialogTitle>
-                  <DialogDescription>Añade los detalles de tu nuevo post para empezar a trackearlo.</DialogDescription>
+                  <DialogDescription>Añade los detalles de tu nuevo post.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
                   <div className="grid gap-2">
-                    <Label htmlFor="name">Nombre</Label>
-                    <Input id="name" value={newPost.nombre_publicacion} onChange={e => setNewPost({...newPost, nombre_publicacion: e.target.value})} placeholder="Ej: Tutorial de Go" required />
+                    <Label>Nombre</Label>
+                    <Input value={newPost.nombre_publicacion} onChange={e => setNewPost({...newPost, nombre_publicacion: e.target.value})} placeholder="Ej: Tutorial de TypeScript" required />
                   </div>
                   <div className="grid gap-2">
-                    <Label htmlFor="format">Formato</Label>
+                    <Label>Formato</Label>
                     <Select value={newPost.formato} onValueChange={val => setNewPost({...newPost, formato: val})}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Selecciona formato" />
-                      </SelectTrigger>
+                      <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value="video">Video</SelectItem>
                         <SelectItem value="imagen">Imagen</SelectItem>
@@ -213,185 +261,202 @@ export default function Dashboard() {
                       </SelectContent>
                     </Select>
                   </div>
-                  <div className="grid gap-2">
-                    <Label htmlFor="category">Categoría</Label>
-                    <Input id="category" value={newPost.categoria} onChange={e => setNewPost({...newPost, categoria: e.target.value})} placeholder="Ej: Tech, Vlog..." />
-                  </div>
                 </div>
-                <DialogFooter>
-                  <Button type="submit">Guardar Post</Button>
-                </DialogFooter>
+                <DialogFooter><Button type="submit">Guardar</Button></DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
 
           <Dialog open={isMetricDialogOpen} onOpenChange={setIsMetricDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="outline">
-                <TrendingUp className="mr-2 h-4 w-4" /> Añadir Métrica
+              <Button variant="outline" className="flex-1 md:flex-none">
+                <TrendingUp className="mr-2 h-4 w-4" /> Registrar Datos
               </Button>
             </DialogTrigger>
-            <DialogContent className="max-w-md">
+            <DialogContent className="sm:max-w-[425px]">
               <form onSubmit={handleAddMetric}>
                 <DialogHeader>
-                  <DialogTitle>Registrar Interacción</DialogTitle>
-                  <DialogDescription>Introduce los números actuales de tu publicación.</DialogDescription>
+                  <DialogTitle>Añadir Nueva Métrica</DialogTitle>
+                  <DialogDescription>Selecciona un post y la red social.</DialogDescription>
                 </DialogHeader>
                 <div className="grid gap-4 py-4">
-                  <div className="grid grid-cols-2 gap-4">
+                  <div className="grid gap-2">
+                    <Label>Publicación (Buscar)</Label>
+                    <Popover open={isComboboxOpen} onOpenChange={setIsComboboxOpen}>
+                      <PopoverTrigger asChild>
+                        <Button variant="outline" role="combobox" aria-expanded={isComboboxOpen} className="w-full justify-between">
+                          {newMetric.id_post ? posts.find(p => p.id_post === newMetric.id_post)?.nombre_publicacion : "Buscar publicación..."}
+                          <Search className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                        </Button>
+                      </PopoverTrigger>
+                      <PopoverContent className="w-[300px] p-0">
+                        <Command>
+                          <CommandInput placeholder="Filtrar por nombre..." />
+                          <CommandList>
+                            <CommandEmpty>No se encontró ningún post.</CommandEmpty>
+                            <CommandGroup>
+                              {posts.map((p) => (
+                                <CommandItem
+                                  key={p.id_post}
+                                  value={p.nombre_publicacion}
+                                  onSelect={() => {
+                                    setNewMetric({ ...newMetric, id_post: p.id_post });
+                                    setIsComboboxOpen(false);
+                                  }}
+                                >
+                                  <Check className={cn("mr-2 h-4 w-4", newMetric.id_post === p.id_post ? "opacity-100" : "opacity-0")} />
+                                  {p.nombre_publicacion}
+                                </CommandItem>
+                              ))}
+                            </CommandGroup>
+                          </CommandList>
+                        </Command>
+                      </PopoverContent>
+                    </Popover>
+                  </div>
+                  <div className="grid grid-cols-2 gap-2">
                     <div className="grid gap-2">
-                      <Label>Publicación</Label>
-                      <Select onValueChange={val => setNewMetric({...newMetric, id_post: Number(val)})}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Post" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {posts.map(p => <SelectItem key={p.id_post} value={p.id_post.toString()}>{p.nombre_publicacion}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Plataforma</Label>
+                      <Label>Red Social</Label>
                       <Select onValueChange={val => setNewMetric({...newMetric, id_plataforma: Number(val)})}>
-                        <SelectTrigger>
-                          <SelectValue placeholder="Red Social" />
-                        </SelectTrigger>
+                        <SelectTrigger><SelectValue placeholder="Elegir..." /></SelectTrigger>
                         <SelectContent>
                           {platforms.map(pl => <SelectItem key={pl.id_plataforma} value={pl.id_plataforma.toString()}>{pl.nombre_red}</SelectItem>)}
                         </SelectContent>
                       </Select>
                     </div>
-                  </div>
-                  <div className="grid grid-cols-2 gap-4">
                     <div className="grid gap-2">
                       <Label>Vistas</Label>
-                      <Input type="number" value={newMetric.visualizaciones} onChange={e => setNewMetric({...newMetric, visualizaciones: Number(e.target.value)})} />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Likes</Label>
-                      <Input type="number" value={newMetric.likes} onChange={e => setNewMetric({...newMetric, likes: Number(e.target.value)})} />
+                      <Input type="number" onChange={e => setNewMetric({...newMetric, visualizaciones: Number(e.target.value)})} />
                     </div>
                   </div>
-                  <div className="grid grid-cols-3 gap-4">
+                  <div className="grid grid-cols-2 gap-2">
                     <div className="grid gap-2">
-                      <Label>Coment.</Label>
-                      <Input type="number" value={newMetric.comentarios} onChange={e => setNewMetric({...newMetric, comentarios: Number(e.target.value)})} />
+                      <Label>Likes</Label>
+                      <Input type="number" onChange={e => setNewMetric({...newMetric, likes: Number(e.target.value)})} />
                     </div>
                     <div className="grid gap-2">
-                      <Label>Compart.</Label>
-                      <Input type="number" value={newMetric.compartidos} onChange={e => setNewMetric({...newMetric, compartidos: Number(e.target.value)})} />
-                    </div>
-                    <div className="grid gap-2">
-                      <Label>Guardados</Label>
-                      <Input type="number" value={newMetric.guardados} onChange={e => setNewMetric({...newMetric, guardados: Number(e.target.value)})} />
+                      <Label>Comentarios</Label>
+                      <Input type="number" onChange={e => setNewMetric({...newMetric, comentarios: Number(e.target.value)})} />
                     </div>
                   </div>
                 </div>
-                <DialogFooter>
-                  <Button type="submit">Registrar</Button>
-                </DialogFooter>
+                <DialogFooter><Button type="submit" disabled={!newMetric.id_post || !newMetric.id_plataforma}>Guardar Métricas</Button></DialogFooter>
               </form>
             </DialogContent>
           </Dialog>
         </div>
       </header>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-        <Card className="lg:col-span-1">
-          <CardHeader>
-            <CardTitle>Publicaciones</CardTitle>
-            <CardDescription>Selecciona un post para ver sus métricas detalladas.</CardDescription>
+      <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+        <Card className="lg:col-span-1 border-none shadow-md bg-card/50 backdrop-blur">
+          <CardHeader className="pb-2">
+            <CardTitle className="text-lg">Publicaciones</CardTitle>
+            <CardDescription>Selecciona un post.</CardDescription>
           </CardHeader>
           <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Nombre</TableHead>
-                  <TableHead>Formato</TableHead>
-                  <TableHead className="text-right"></TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {posts.map((post) => (
-                  <TableRow 
-                    key={post.id_post} 
-                    className={`cursor-pointer ${selectedPost?.id_post === post.id_post ? 'bg-muted' : ''}`}
-                    onClick={() => setSelectedPost(post)}
-                  >
-                    <TableCell className="font-medium">{post.nombre_publicacion}</TableCell>
-                    <TableCell className="capitalize">{post.formato}</TableCell>
-                    <TableCell className="text-right">
-                      <BarChart3 className={`h-4 w-4 ${selectedPost?.id_post === post.id_post ? 'text-primary' : 'text-muted-foreground'}`} />
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <div className="min-h-[480px]">
+              <Table>
+                <TableBody>
+                  {currentPosts.map((post) => (
+                    <TableRow 
+                      key={post.id_post} 
+                      className={cn("cursor-pointer transition-colors", selectedPost?.id_post === post.id_post ? "bg-primary/10 border-l-4 border-l-primary" : "hover:bg-muted/50")}
+                      onClick={() => setSelectedPost(post)}
+                    >
+                      <TableCell className="py-4">
+                        <div className="font-semibold truncate max-w-[180px]">{post.nombre_publicacion}</div>
+                        <div className="text-xs text-muted-foreground capitalize">{post.formato}</div>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+            
+            {totalPages > 1 && (
+              <div className="flex items-center justify-between p-4 border-t">
+                <Button variant="outline" size="icon" disabled={currentPage === 1} onClick={() => setCurrentPage(p => p - 1)}>
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="text-xs font-medium">{currentPage} / {totalPages}</span>
+                <Button variant="outline" size="icon" disabled={currentPage === totalPages} onClick={() => setCurrentPage(p => p + 1)}>
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
 
-        <Card className="lg:col-span-2">
+        <Card className="lg:col-span-3 border-none shadow-md">
           <CardHeader>
-            <div className="flex justify-between items-start">
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
               <div>
-                <CardTitle>{selectedPost ? selectedPost.nombre_publicacion : 'Selecciona un post'}</CardTitle>
-                <CardDescription>Crecimiento de interacciones a lo largo del tiempo.</CardDescription>
+                <CardTitle>{selectedPost?.nombre_publicacion || 'Selecciona un post'}</CardTitle>
+                <CardDescription>Análisis de crecimiento temporal.</CardDescription>
               </div>
-              {selectedPost && (
-                <div className="text-right">
-                  <span className="inline-flex items-center rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary capitalize">
-                    {selectedPost.formato}
-                  </span>
-                </div>
-              )}
+              <div className="flex items-center gap-2">
+                <Label className="text-xs">Red:</Label>
+                <Select value={platformFilter} onValueChange={setPlatformFilter}>
+                  <SelectTrigger className="w-[140px] h-8 text-xs">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">Todas (Total)</SelectItem>
+                    {platforms.map(pl => <SelectItem key={pl.id_plataforma} value={pl.id_plataforma.toString()}>{pl.nombre_red}</SelectItem>)}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
-            {metrics.length > 0 ? (
-              <div className="h-[400px] w-full mt-4">
+            {chartData.length > 0 ? (
+              <div className="h-[450px] w-full mt-2">
                 <ChartContainer config={chartConfig} className="h-full w-full">
-                  <LineChart data={metrics} margin={{ top: 5, right: 30, left: 20, bottom: 5 }}>
-                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
-                    <XAxis 
-                      dataKey="fecha_captura" 
-                      tickFormatter={(str) => new Date(str).toLocaleDateString()}
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                    />
-                    <YAxis 
-                      fontSize={12}
-                      tickLine={false}
-                      axisLine={false}
-                      tickFormatter={(value) => `${value}`}
-                    />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Legend />
-                    <Line 
-                      type="monotone" 
-                      dataKey="likes" 
-                      name="Likes"
-                      stroke="var(--color-likes)" 
-                      strokeWidth={2}
-                      dot={{ r: 4 }}
-                      activeDot={{ r: 6 }}
-                    />
-                    <Line 
-                      type="monotone" 
-                      dataKey="visualizaciones" 
-                      name="Vistas"
-                      stroke="var(--color-visualizaciones)" 
-                      strokeWidth={2}
-                      dot={{ r: 4 }}
-                      activeDot={{ r: 6 }}
-                    />
-                  </LineChart>
+                  <ResponsiveContainer width="100%" height="100%">
+                    <LineChart data={chartData} margin={{ top: 20, right: 30, left: 10, bottom: 20 }}>
+                      <CartesianGrid strokeDasharray="3 3" vertical={false} strokeOpacity={0.2} />
+                      <XAxis 
+                        dataKey="date" 
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                        dy={10}
+                      />
+                      <YAxis 
+                        fontSize={11}
+                        tickLine={false}
+                        axisLine={false}
+                        tickFormatter={(v) => v >= 1000 ? `${(v/1000).toFixed(1)}k` : v}
+                      />
+                      <ChartTooltip content={<ChartTooltipContent indicator="line" />} />
+                      <ChartLegend content={<ChartLegendContent />} />
+                      <Line 
+                        type="monotone" 
+                        dataKey="visualizaciones" 
+                        name="Vistas"
+                        stroke="var(--color-visualizaciones)" 
+                        strokeWidth={3}
+                        dot={{ r: 4, fill: "var(--color-visualizaciones)" }}
+                        activeDot={{ r: 6, strokeWidth: 0 }}
+                      />
+                      <Line 
+                        type="monotone" 
+                        dataKey="likes" 
+                        name="Likes"
+                        stroke="var(--color-likes)" 
+                        strokeWidth={3}
+                        dot={{ r: 4, fill: "var(--color-likes)" }}
+                        activeDot={{ r: 6, strokeWidth: 0 }}
+                      />
+                    </LineChart>
+                  </ResponsiveContainer>
                 </ChartContainer>
               </div>
             ) : (
-              <div className="h-[400px] flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-lg mt-4">
-                <BarChart3 className="h-12 w-12 mb-2 opacity-20" />
-                <p>No hay métricas registradas para este post.</p>
+              <div className="h-[450px] flex flex-col items-center justify-center text-muted-foreground border-2 border-dashed rounded-xl">
+                <BarChart3 className="h-12 w-12 mb-4 opacity-10" />
+                <p>No hay datos suficientes para graficar.</p>
+                <p className="text-sm">Registra métricas para empezar a ver resultados.</p>
               </div>
             )}
           </CardContent>
