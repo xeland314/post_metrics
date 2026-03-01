@@ -1,12 +1,15 @@
 package main
 
 import (
+	"io/fs"
 	"log"
 	"net/http"
 	"post_metrics/internal/handlers"
 	"post_metrics/internal/repositories"
 	"post_metrics/internal/services"
 	"post_metrics/pkg/database"
+	"post_metrics"
+	"strings"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/go-chi/chi/v5/middleware"
@@ -52,6 +55,7 @@ func main() {
 		})
 	})
 
+	// API Routes
 	r.Route("/posts", func(r chi.Router) {
 		r.Get("/", postHandler.List)
 		r.Post("/", postHandler.Create)
@@ -65,6 +69,27 @@ func main() {
 
 	r.Route("/metrics", func(r chi.Router) {
 		r.Post("/", metricHandler.Create)
+	})
+
+	// Serve Frontend
+	distFS, err := fs.Sub(post_metrics.FrontendFS, "frontend/dist")
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	fileServer := http.FileServer(http.FS(distFS))
+
+	r.Get("/*", func(w http.ResponseWriter, r *http.Request) {
+		// If it's not an API call and has no file extension, serve index.html
+		// (Useful for client-side routing)
+		path := r.URL.Path
+		if !strings.HasPrefix(path, "/posts") &&
+			!strings.HasPrefix(path, "/platforms") &&
+			!strings.HasPrefix(path, "/metrics") &&
+			!strings.Contains(path, ".") {
+			r.URL.Path = "/"
+		}
+		fileServer.ServeHTTP(w, r)
 	})
 
 	log.Println("Starting server on :8080")

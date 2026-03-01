@@ -43,7 +43,7 @@ import {
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Legend } from 'recharts';
 import { PlusCircle, BarChart3, TrendingUp } from 'lucide-react';
 
-const API_BASE = 'http://localhost:8080';
+const API_BASE = '';
 
 export default function Dashboard() {
   const [posts, setPosts] = useState<Post[]>([]);
