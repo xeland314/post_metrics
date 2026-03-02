@@ -27,16 +27,19 @@ func main() {
 	postRepo := repositories.NewPostRepository(db)
 	platformRepo := repositories.NewPlatformRepository(db)
 	metricRepo := repositories.NewMetricRepository(db)
+	insightRepo := repositories.NewInsightRepository(db)
 
 	// Initialize Services
 	postService := services.NewPostService(postRepo)
 	platformService := services.NewPlatformService(platformRepo)
 	metricService := services.NewMetricService(metricRepo)
+	aiService := services.NewAIService(postRepo, metricRepo, platformRepo, insightRepo)
 
 	// Initialize Handlers
 	postHandler := handlers.NewPostHandler(postService)
 	platformHandler := handlers.NewPlatformHandler(platformService)
 	metricHandler := handlers.NewMetricHandler(metricService)
+	aiHandler := handlers.NewAIHandler(aiService)
 
 	// Router setup
 	r := chi.NewRouter()
@@ -70,6 +73,11 @@ func main() {
 	r.Route("/metrics", func(r chi.Router) {
 		r.Get("/", metricHandler.List)
 		r.Post("/", metricHandler.Create)
+	})
+
+	r.Route("/insights", func(r chi.Router) {
+		r.Get("/", aiHandler.GetLatest)
+		r.Post("/generate", aiHandler.Generate)
 	})
 
 	// Serve Frontend

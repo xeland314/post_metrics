@@ -8,7 +8,7 @@ import { Button } from './ui/button';
 import { type ChartConfig } from "./ui/chart";
 
 // Icons
-import { PlusCircle, TrendingUp, Eye, Heart, Share2, Award } from 'lucide-react';
+import { PlusCircle, TrendingUp, Eye, Heart, Share2, Award, Sparkles } from 'lucide-react';
 
 // Dashboard Components
 import { KPICard } from './dashboard/KPICard';
@@ -17,10 +17,12 @@ import { OverviewChart } from './dashboard/OverviewChart';
 import { IndividualAnalysis } from './dashboard/IndividualAnalysis';
 import { PostDialog } from './dashboard/PostDialog';
 import { MetricDialog } from './dashboard/MetricDialog';
+import { AIInsights } from './dashboard/AIInsights';
 
 export default function Dashboard() {
   const { 
-    posts, platforms, allMetrics, selectedPost, setSelectedPost, postMetrics, globalKPIs, refreshPosts, refreshMetrics 
+    posts, platforms, allMetrics, selectedPost, setSelectedPost, postMetrics, globalKPIs, 
+    insights, isGeneratingAI, generateAIReport, refreshPosts, refreshMetrics 
   } = useDashboardData();
 
   const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
@@ -107,6 +109,9 @@ export default function Dashboard() {
             <TabsList className="mb-6 bg-muted/50 p-1 border">
               <TabsTrigger value="overview" className="px-6">Resumen Global</TabsTrigger>
               <TabsTrigger value="individual" className="px-6">Análisis por Post</TabsTrigger>
+              <TabsTrigger value="ai" className="px-6 flex gap-2">
+                <Sparkles className="h-3 w-3 text-primary" /> IA Estratégica
+              </TabsTrigger>
             </TabsList>
 
             <TabsContent value="overview" className="mt-0 space-y-6">
@@ -124,6 +129,14 @@ export default function Dashboard() {
                 platforms={platforms} 
                 filter={platformFilter} 
                 onFilterChange={setPlatformFilter} 
+              />
+            </TabsContent>
+
+            <TabsContent value="ai" className="mt-0">
+              <AIInsights 
+                insights={insights} 
+                isGenerating={isGeneratingAI} 
+                onGenerate={generateAIReport} 
               />
             </TabsContent>
           </Tabs>

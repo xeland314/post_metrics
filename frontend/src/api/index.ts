@@ -20,5 +20,9 @@ export const api = {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(metric),
     }),
+  },
+  insights: {
+    list: () => fetch(`${API_BASE}/insights`).then(res => res.json()),
+    generate: () => fetch(`${API_BASE}/insights/generate`, { method: 'POST' }).then(res => res.json()),
   }
 };

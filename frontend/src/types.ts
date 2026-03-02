@@ -24,3 +24,10 @@ export interface Metric {
   horas_reproduccion: number;
   tasa_clic_ctr: number;
 }
+
+export interface Insight {
+  id_insight: number;
+  fecha_generacion: string;
+  contenido: string; // JSON string
+  tipo: 'insight' | 'conclusion' | 'ranking';
+}

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import type { Post, Platform, Metric } from '../types';
+import type { Post, Platform, Metric, Insight } from '../types';
 import { api } from '../api';
 
 export function useDashboardData() {
@@ -8,16 +8,20 @@ export function useDashboardData() {
   const [allMetrics, setAllMetrics] = useState<Metric[]>([]);
   const [selectedPost, setSelectedPost] = useState<Post | null>(null);
   const [postMetrics, setPostMetrics] = useState<Metric[]>([]);
+  const [insights, setInsights] = useState<Insight[]>([]);
+  const [isGeneratingAI, setIsGeneratingAI] = useState(false);
 
   const fetchInitialData = async () => {
-    const [p, pl, m] = await Promise.all([
+    const [p, pl, m, ins] = await Promise.all([
       api.posts.list(),
       api.platforms.list(),
-      api.metrics.list()
+      api.metrics.list(),
+      api.insights.list()
     ]);
     setPosts(p || []);
     setPlatforms(pl || []);
     setAllMetrics(m || []);
+    setInsights(ins || []);
     if (p?.length > 0 && !selectedPost) setSelectedPost(p[0]);
   };
 
@@ -54,6 +58,18 @@ export function useDashboardData() {
     setSelectedPost,
     postMetrics,
     globalKPIs,
+    insights,
+    isGeneratingAI,
+    generateAIReport: async () => {
+      setIsGeneratingAI(true);
+      try {
+        await api.insights.generate();
+        const ins = await api.insights.list();
+        setInsights(ins || []);
+      } finally {
+        setIsGeneratingAI(false);
+      }
+    },
     refreshPosts: () => api.posts.list().then(setPosts),
     refreshMetrics: () => {
       api.metrics.list().then(setAllMetrics);
