@@ -23,8 +23,7 @@ func (r *metricRepository) GetAll() ([]models.Metric, error) {
 	var metrics []models.Metric
 	for rows.Next() {
 		var m models.Metric
-		var fechaStr string
-		err := rows.Scan(&m.ID, &m.PostID, &m.PlatformID, &fechaStr, &m.Likes, &m.Visualizaciones, &m.Comentarios, &m.Compartidos, &m.Guardados, &m.HorasReproduccion, &m.TasaClicCTR)
+		err := rows.Scan(&m.ID, &m.PostID, &m.PlatformID, &m.FechaCaptura, &m.Likes, &m.Visualizaciones, &m.Comentarios, &m.Compartidos, &m.Guardados, &m.HorasReproduccion, &m.TasaClicCTR)
 		if err != nil {
 			return nil, err
 		}
@@ -68,8 +67,7 @@ func (r *metricRepository) GetByPostID(postID int) ([]models.Metric, error) {
 	var metrics []models.Metric
 	for rows.Next() {
 		var m models.Metric
-		var fechaStr string
-		err := rows.Scan(&m.ID, &m.PostID, &m.PlatformID, &fechaStr, &m.Likes, &m.Visualizaciones, &m.Comentarios, &m.Compartidos, &m.Guardados, &m.HorasReproduccion, &m.TasaClicCTR)
+		err := rows.Scan(&m.ID, &m.PostID, &m.PlatformID, &m.FechaCaptura, &m.Likes, &m.Visualizaciones, &m.Comentarios, &m.Compartidos, &m.Guardados, &m.HorasReproduccion, &m.TasaClicCTR)
 		if err != nil {
 			return nil, err
 		}

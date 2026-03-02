@@ -9,7 +9,7 @@ import (
 )
 
 func InitDB(dataSourceName string) (*sql.DB, error) {
-	db, err := sql.Open("sqlite3", dataSourceName)
+	db, err := sql.Open("sqlite3", dataSourceName+"?_loc=auto\u0026parseTime=true")
 	if err != nil {
 		return nil, err
 	}

@@ -37,13 +37,10 @@ func (r *postRepository) GetByID(id int) (*models.Post, error) {
 	query := `SELECT id_post, nombre_publicacion, formato, categoria, fecha_creacion FROM posts WHERE id_post = ?`
 	row := r.db.QueryRow(query, id)
 	var post models.Post
-	var fechaStr string
-	err := row.Scan(&post.ID, &post.Nombre, &post.Formato, &post.Categoria, &fechaStr)
+	err := row.Scan(&post.ID, &post.Nombre, &post.Formato, &post.Categoria, &post.FechaCreacion)
 	if err != nil {
 		return nil, err
 	}
-	// SQLite DATE is stored as string
-	// Simplified parsing for this example
 	return &post, nil
 }
 
@@ -58,8 +55,7 @@ func (r *postRepository) GetAll() ([]models.Post, error) {
 	var posts []models.Post
 	for rows.Next() {
 		var post models.Post
-		var fechaStr string
-		if err := rows.Scan(&post.ID, &post.Nombre, &post.Formato, &post.Categoria, &fechaStr); err != nil {
+		if err := rows.Scan(&post.ID, &post.Nombre, &post.Formato, &post.Categoria, &post.FechaCreacion); err != nil {
 			return nil, err
 		}
 		posts = append(posts, post)
