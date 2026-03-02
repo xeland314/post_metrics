@@ -11,4 +11,7 @@ const (
 	PlatformThreads   = "Threads"
 	PlatformYouTube   = "YouTube"
 	PlatformRedNote   = "RedNote"
+	PlatformX         = "X"
+	PlatformFacebook  = "Facebook"
+	PlatformLinkedIn  = "LinkedIn"
 )

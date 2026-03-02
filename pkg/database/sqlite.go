@@ -64,7 +64,7 @@ func createTables(db *sql.DB) error {
 }
 
 func seedPlatforms(db *sql.DB) error {
-	platforms := []string{"TikTok", "Instagram", "Threads", "YouTube", "RedNote"}
+	platforms := []string{"TikTok", "Instagram", "Threads", "YouTube", "RedNote", "X", "Facebook", "LinkedIn"}
 	for _, p := range platforms {
 		_, err := db.Exec("INSERT OR IGNORE INTO plataformas (nombre_red) VALUES (?)", p)
 		if err != nil {
