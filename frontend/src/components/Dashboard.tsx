@@ -8,7 +8,7 @@ import { Button } from './ui/button';
 import { type ChartConfig } from "./ui/chart";
 
 // Icons
-import { PlusCircle, TrendingUp, Eye, Heart, Share2, Award, Sparkles } from 'lucide-react';
+import { PlusCircle, TrendingUp, Eye, Heart, Share2, Award, Sparkles, Sun, Moon } from 'lucide-react';
 
 // Dashboard Components
 import { KPICard } from './dashboard/KPICard';
@@ -24,6 +24,13 @@ export default function Dashboard() {
     posts, platforms, allMetrics, selectedPost, setSelectedPost, postMetrics, globalKPIs, 
     insights, isGeneratingAI, generateAIReport, refreshPosts, refreshMetrics 
   } = useDashboardData();
+
+  const [isDarkMode, setIsDarkMode] = useState(true);
+
+  const toggleTheme = () => {
+    setIsDarkMode(!isDarkMode);
+    document.documentElement.classList.toggle('light');
+  };
 
   const [isPostDialogOpen, setIsPostDialogOpen] = useState(false);
   const [isMetricDialogOpen, setIsMetricDialogOpen] = useState(false);
@@ -78,7 +85,15 @@ export default function Dashboard() {
           <h1 className="text-4xl font-extrabold tracking-tight bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">PostMetrics Pro</h1>
           <p className="text-muted-foreground font-medium">Control total de tu rendimiento digital.</p>
         </div>
-        <div className="flex gap-3">
+        <div className="flex gap-3 items-center">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={toggleTheme}
+            className="rounded-full hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+          >
+            {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+          </Button>
           <Button onClick={() => setIsPostDialogOpen(true)} className="shadow-lg"><PlusCircle className="mr-2 h-4 w-4" /> Nuevo Post</Button>
           <Button variant="secondary" onClick={() => setIsMetricDialogOpen(true)} className="shadow-md"><TrendingUp className="mr-2 h-4 w-4" /> Registrar Datos</Button>
         </div>
