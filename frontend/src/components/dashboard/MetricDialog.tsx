@@ -22,27 +22,25 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
   const [isComboboxOpen, setIsComboboxOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  
-  const [form, setForm] = useState({ 
-    id_post: 0, 
-    id_plataforma: 0, 
-    likes: 0, 
-    visualizaciones: 0, 
-    comentarios: 0, 
-    compartidos: 0, 
-    guardados: 0 
+
+  const [form, setForm] = useState({
+    id_post: 0,
+    id_plataforma: 0,
+    likes: 0,
+    visualizaciones: 0,
+    comentarios: 0,
+    compartidos: 0,
+    guardados: 0
   });
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (isSaving) return;
-    
+
     setIsSaving(true);
     try {
       await onSave(form);
       setSavedSuccess(true);
-      // Reset numeric fields but keep Post and Platform selection for faster entry if needed
-      // User can still change them easily.
       setForm(prev => ({
         ...prev,
         likes: 0,
@@ -51,8 +49,6 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
         compartidos: 0,
         guardados: 0
       }));
-      
-      // Flash success state
       setTimeout(() => setSavedSuccess(false), 2000);
     } catch (err) {
       console.error("Error saving metric:", err);
@@ -68,7 +64,7 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
           <DialogHeader>
             <DialogTitle>Registrar Interacción</DialogTitle>
             <DialogDescription>
-              Puedes subir múltiples registros sin cerrar esta ventana.
+              Añade los datos de interacción para tu publicación.
             </DialogDescription>
           </DialogHeader>
           <div className="grid gap-4 py-4">
@@ -88,11 +84,11 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
                       <CommandEmpty>No hay resultados.</CommandEmpty>
                       <CommandGroup>
                         {posts.map((p: Post) => (
-                          <CommandItem 
-                            key={p.id_post} 
-                            value={p.nombre_publicacion} 
+                          <CommandItem
+                            key={p.id_post}
+                            value={p.nombre_publicacion}
                             onSelect={() => {
-                              setForm({...form, id_post: p.id_post}); 
+                              setForm({ ...form, id_post: p.id_post });
                               setIsComboboxOpen(false);
                             }}
                           >
@@ -109,9 +105,9 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
             <div className="grid grid-cols-2 gap-4">
               <div className="grid gap-2">
                 <Label>Plataforma</Label>
-                <Select 
+                <Select
                   value={form.id_plataforma ? form.id_plataforma.toString() : undefined}
-                  onValueChange={val => setForm({...form, id_plataforma: Number(val)})}
+                  onValueChange={val => setForm({ ...form, id_plataforma: Number(val) })}
                 >
                   <SelectTrigger><SelectValue placeholder="Elegir..." /></SelectTrigger>
                   <SelectContent>
@@ -121,27 +117,32 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="metric-views">Vistas</Label>
-                <Input 
+                <Input
                   id="metric-views"
-                  type="number" 
+                  type="number"
                   value={form.visualizaciones || ''}
-                  onChange={e => setForm({...form, visualizaciones: Number(e.target.value)})} 
-                  required 
+                  onChange={e => setForm({ ...form, visualizaciones: Number(e.target.value) })}
+                  required
                 />
               </div>
             </div>
-            <div className="grid grid-cols-3 gap-4">
+
+            <div className="grid grid-cols-2 gap-4 border-t pt-4">
               <div className="grid gap-2">
                 <Label htmlFor="metric-likes">Likes</Label>
-                <Input id="metric-likes" type="number" value={form.likes || ''} onChange={e => setForm({...form, likes: Number(e.target.value)})} />
+                <Input id="metric-likes" type="number" value={form.likes || ''} onChange={e => setForm({ ...form, likes: Number(e.target.value) })} />
               </div>
               <div className="grid gap-2">
-                <Label htmlFor="metric-comments">Coment.</Label>
-                <Input id="metric-comments" type="number" value={form.comentarios || ''} onChange={e => setForm({...form, comentarios: Number(e.target.value)})} />
+                <Label htmlFor="metric-comments">Comentarios</Label>
+                <Input id="metric-comments" type="number" value={form.comentarios || ''} onChange={e => setForm({ ...form, comentarios: Number(e.target.value) })} />
+              </div>
+              <div className="grid gap-2">
+                <Label htmlFor="metric-shares">Compartidos</Label>
+                <Input id="metric-shares" type="number" value={form.compartidos || ''} onChange={e => setForm({ ...form, compartidos: Number(e.target.value) })} />
               </div>
               <div className="grid gap-2">
                 <Label htmlFor="metric-saved">Guardados</Label>
-                <Input id="metric-saved" type="number" value={form.guardados || ''} onChange={e => setForm({...form, guardados: Number(e.target.value)})} />
+                <Input id="metric-saved" type="number" value={form.guardados || ''} onChange={e => setForm({ ...form, guardados: Number(e.target.value) })} />
               </div>
             </div>
           </div>
@@ -149,8 +150,8 @@ export function MetricDialog({ open, onOpenChange, posts, platforms, onSave }: M
             <Button type="button" variant="ghost" size="sm" onClick={() => onOpenChange(false)} className="text-muted-foreground">
               <X className="h-4 w-4 mr-1" /> Finalizar
             </Button>
-            <Button 
-              type="submit" 
+            <Button
+              type="submit"
               disabled={!form.id_post || !form.id_plataforma || isSaving}
               className={cn("transition-all", savedSuccess && "bg-emerald-600 hover:bg-emerald-600")}
             >
