@@ -34,6 +34,16 @@ func (h *MetricHandler) Create(w http.ResponseWriter, r *http.Request) {
 	json.NewEncoder(w).Encode(metric)
 }
 
+func (h *MetricHandler) List(w http.ResponseWriter, r *http.Request) {
+	metrics, err := h.service.GetAllMetrics()
+	if err != nil {
+		http.Error(w, err.Error(), http.StatusInternalServerError)
+		return
+	}
+
+	json.NewEncoder(w).Encode(metrics)
+}
+
 func (h *MetricHandler) GetForPost(w http.ResponseWriter, r *http.Request) {
 	postIDStr := chi.URLParam(r, "postID")
 	postID, _ := strconv.Atoi(postIDStr)

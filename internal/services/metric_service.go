@@ -8,6 +8,11 @@ import (
 type MetricService interface {
 	AddMetric(metric *models.Metric) error
 	GetMetricsForPost(postID int) ([]models.Metric, error)
+	GetAllMetrics() ([]models.Metric, error)
+}
+
+func (s *metricService) GetAllMetrics() ([]models.Metric, error) {
+	return s.repo.GetAll()
 }
 
 type metricService struct {

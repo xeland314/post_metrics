@@ -68,6 +68,7 @@ func main() {
 	})
 
 	r.Route("/metrics", func(r chi.Router) {
+		r.Get("/", metricHandler.List)
 		r.Post("/", metricHandler.Create)
 	})
 
